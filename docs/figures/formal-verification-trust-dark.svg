@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 410" width="1200" height="410" role="img" aria-labelledby="t d">
+<title id="t">What is proved, what is tested and what is assumed</title>
+<desc id="d">Three columns. Proved in Lean: the theorems about the rules and a procedure&#x27;s promises. Tested: the Python engine and the translation. Assumed: the meaning of the rules and theorems, batched model answers, and the work of scripts, models and agents.</desc>
+<style>text{font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif} text.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}</style>
+<defs>
+<marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b8794"/></marker>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8FE3E8"/></marker>
+</defs>
+<rect width="1200" height="410" fill="#0e1318"/>
+<rect x="24" y="20" width="368" height="370" rx="16" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
+<text x="50" y="64" font-size="24" fill="#8FE3E8" font-weight="600" text-anchor="start">Proved</text>
+<text x="50" y="92" font-size="16" fill="#9aa5b1" font-weight="400" text-anchor="start">Lean checks it for every input</text>
+<circle cx="56" cy="133" r="4" fill="#8FE3E8"/>
+<text x="72" y="138" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">Every event ends within its bound</text>
+<circle cx="56" cy="173" r="4" fill="#8FE3E8"/>
+<text x="72" y="178" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">No key is written twice outside loops</text>
+<circle cx="56" cy="213" r="4" fill="#8FE3E8"/>
+<text x="72" y="218" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">Batch size leaves a completed</text>
+<text x="72" y="243" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">run&#x27;s result alone</text>
+<circle cx="56" cy="278" r="4" fill="#8FE3E8"/>
+<text x="72" y="283" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">A procedure&#x27;s own promises</text>
+<rect x="416" y="20" width="368" height="370" rx="16" fill="#1d252e" stroke="#3a4450" stroke-width="1.5"/>
+<text x="442" y="64" font-size="24" fill="#e5e9ee" font-weight="600" text-anchor="start">Tested</text>
+<text x="442" y="92" font-size="16" fill="#9aa5b1" font-weight="400" text-anchor="start">Checked case by case, not in general</text>
+<circle cx="448" cy="133" r="4" fill="#7b8794"/>
+<text x="464" y="138" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">The Python engine follows</text>
+<text x="464" y="163" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">the semantics</text>
+<circle cx="448" cy="198" r="4" fill="#7b8794"/>
+<text x="464" y="203" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">A second runtime does too</text>
+<circle cx="448" cy="238" r="4" fill="#7b8794"/>
+<text x="464" y="243" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">The emitted graph matches</text>
+<text x="464" y="268" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">the compiled one</text>
+<rect x="808" y="20" width="368" height="370" rx="16" fill="#1d252e" stroke="#3a4450" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="834" y="64" font-size="24" fill="#e5e9ee" font-weight="600" text-anchor="start">Assumed</text>
+<text x="834" y="92" font-size="16" fill="#9aa5b1" font-weight="400" text-anchor="start">Nothing here checks it</text>
+<circle cx="840" cy="133" r="4" fill="#7b8794"/>
+<text x="856" y="138" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">The semantics say what the</text>
+<text x="856" y="163" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">prose means</text>
+<circle cx="840" cy="198" r="4" fill="#7b8794"/>
+<text x="856" y="203" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">A theorem says what its</text>
+<text x="856" y="228" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">author meant</text>
+<circle cx="840" cy="263" r="4" fill="#7b8794"/>
+<text x="856" y="268" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">A model answers the same</text>
+<text x="856" y="293" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">alone or in a batch</text>
+<circle cx="840" cy="328" r="4" fill="#7b8794"/>
+<text x="856" y="333" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">Scripts, models and agents</text>
+<text x="856" y="358" font-size="17" fill="#e5e9ee" font-weight="400" text-anchor="start">do good work</text>
+</svg>

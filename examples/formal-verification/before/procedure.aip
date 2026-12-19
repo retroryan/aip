@@ -1,0 +1,69 @@
+# before/procedure.aip
+#
+# This procedure compiles with no errors, and it has a mistake. See ../README.md.
+
+Procedure refund_request
+  "Check a refund request against the rules for the product, then send the refund or ask a person."
+
+  Use_When
+    "A customer asks for a refund."
+  Requires python 3.10
+
+Start "The customer's message and the product it is about." {
+  request: string "The customer's message."
+  product: string "The product's category, such as laptop."
+  Next_Step find_rules
+}
+
+Execute find_rules "Look up the refund rules for this product." {
+  Read product
+  Use assets/rules.json
+  Run_Script scripts/find_rules.py
+  Produce rules: list "The rules, one string each."
+  Next_Step each_rule
+}
+
+For each_rule Over rules As rule, At_Most 10, Collect verdict Into verdicts {
+  Decide check_rule "Does the request meet this one rule?" {
+    Read request
+    Answer_Questions {
+      meets: true_or_false "Does the request meet this rule? {rule}"
+    }
+    Produce verdict
+    Continue
+  }
+
+  Next_Step summarize
+}
+
+Aggregate summarize "Every rule is met, and the model was sure of each." {
+  Read verdicts
+  Aggregations {
+    all_met: All verdicts.meets With Probability_Above 0.8
+  }
+  Produce summary
+  Next_Step by_rules
+}
+
+Route by_rules "Send the refund only when every rule is met." {
+  Read summary.all_met
+  true  -> send_refund
+  false -> ask_person
+}
+
+Execute send_refund "Send the refund." {
+  Read request, product
+  Run_Script scripts/send_refund.py
+  Produce outcome: string
+  Next_Step end
+}
+
+Task_Agent ask_person "Show this refund request to a person and report what they decided: {request}" {
+  Read request
+  Produce outcome: string "What the person decided."
+  Next_Step end
+}
+
+End "What happened to the request." {
+  Read outcome
+}

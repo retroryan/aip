@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="t d">
+<title id="t">Verification is a branch beside the compile and run path</title>
+<desc id="d">The existing path runs from the procedure folder through aip compile and the bundle to aip run and the record. A dashed branch leaves the bundle for aip verify and ends at a certificate. No arrow returns to the existing path.</desc>
+<style>text{font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif} text.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}</style>
+<defs>
+<marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b96a2"/></marker>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0A6190"/></marker>
+</defs>
+<rect width="1200" height="440" fill="#ffffff"/>
+<rect x="24" y="20" width="1152" height="170" rx="16" fill="#f6f7f9" stroke="#dfe3e8" stroke-width="1.5"/>
+<text x="48" y="54" font-size="18" fill="#1c2530" font-weight="600" text-anchor="start">Every procedure, unchanged</text>
+<rect x="48" y="78" width="160" height="84" rx="10" fill="#ffffff" stroke="#c9d0d8" stroke-width="1.5"/>
+<text x="128.0" y="115.5" font-size="17" fill="#1c2530" font-weight="600" text-anchor="middle">Folder</text>
+<text x="128.0" y="137.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">procedure.aip</text>
+<rect x="284" y="78" width="160" height="84" rx="10" fill="#ffffff" stroke="#c9d0d8" stroke-width="1.5"/>
+<text x="364.0" y="115.5" font-size="17" fill="#1c2530" font-weight="600" text-anchor="middle" class="mono">aip compile</text>
+<text x="364.0" y="137.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">checks, then writes</text>
+<rect x="520" y="78" width="160" height="84" rx="10" fill="#ffffff" stroke="#c9d0d8" stroke-width="1.5"/>
+<text x="600.0" y="115.5" font-size="17" fill="#1c2530" font-weight="600" text-anchor="middle">Bundle</text>
+<text x="600.0" y="137.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">one .rl file</text>
+<rect x="756" y="78" width="160" height="84" rx="10" fill="#ffffff" stroke="#c9d0d8" stroke-width="1.5"/>
+<text x="836.0" y="115.5" font-size="17" fill="#1c2530" font-weight="600" text-anchor="middle" class="mono">aip run</text>
+<text x="836.0" y="137.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">the Python engine</text>
+<rect x="992" y="78" width="160" height="84" rx="10" fill="#ffffff" stroke="#c9d0d8" stroke-width="1.5"/>
+<text x="1072.0" y="115.5" font-size="17" fill="#1c2530" font-weight="600" text-anchor="middle">Record</text>
+<text x="1072.0" y="137.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">history, result</text>
+<path d="M211 120 L281 120" fill="none" stroke="#8b96a2" stroke-width="2.2" marker-end="url(#n)"/>
+<path d="M447 120 L517 120" fill="none" stroke="#8b96a2" stroke-width="2.2" marker-end="url(#n)"/>
+<path d="M683 120 L753 120" fill="none" stroke="#8b96a2" stroke-width="2.2" marker-end="url(#n)"/>
+<path d="M919 120 L989 120" fill="none" stroke="#8b96a2" stroke-width="2.2" marker-end="url(#n)"/>
+<rect x="24" y="240" width="1152" height="180" rx="16" fill="#f6f7f9" stroke="#dfe3e8" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="48" y="274" font-size="18" fill="#1c2530" font-weight="600" text-anchor="start">Only when asked for</text>
+<text x="48" y="297" font-size="15" fill="#5d6874" font-weight="400" text-anchor="start">Needs Lean installed</text>
+<rect x="284" y="304" width="160" height="84" rx="10" fill="#e7f1f7" stroke="#0A6190" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="364.0" y="341.5" font-size="17" fill="#0A6190" font-weight="600" text-anchor="middle" class="mono">verify/</text>
+<text x="364.0" y="363.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">optional properties</text>
+<rect x="520" y="304" width="160" height="84" rx="10" fill="#e7f1f7" stroke="#0A6190" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="600.0" y="341.5" font-size="17" fill="#0A6190" font-weight="600" text-anchor="middle" class="mono">aip verify</text>
+<text x="600.0" y="363.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">emit, then prove</text>
+<rect x="756" y="304" width="200" height="84" rx="10" fill="#e7f1f7" stroke="#0A6190" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="856.0" y="341.5" font-size="17" fill="#0A6190" font-weight="600" text-anchor="middle">Certificate</text>
+<text x="856.0" y="363.5" font-size="15" fill="#5d6874" font-weight="400" text-anchor="middle">what was proved, and how</text>
+<path d="M600 165 L600 301" fill="none" stroke="#0A6190" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<path d="M447 346 L517 346" fill="none" stroke="#0A6190" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<path d="M683 346 L753 346" fill="none" stroke="#0A6190" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<text x="978" y="340" font-size="15" fill="#5d6874" font-weight="400" text-anchor="start">No arrow goes back up:</text>
+<text x="978" y="361" font-size="15" fill="#5d6874" font-weight="400" text-anchor="start">a run never reads it.</text>
+</svg>

@@ -1,0 +1,701 @@
+# Proposal: optional formal verification for AIP
+
+## Overview
+
+**Goal:** Make sure AIP does exactly what its spec says, and let authors prove promises about their own
+procedures.
+
+**The flow stays the same.** Authors still write, compile and run a procedure as they do today.
+Verification is an extra step that people can choose to add.
+
+### Why do this
+
+- **The problem:** The spec is written in English, and the engine is written in Python. People compare
+  the two by hand, so small differences get through.
+- **The solution:** Write the spec's rules once more in [Lean](https://lean-lang.org). Lean is a
+  programming language that can also check mathematical proofs.
+- **The result:** People choose the situations to test, and Lean works out the correct result for each
+  one. The Python engine must give the same results.
+- **Why AIP suits this:** The language is small. It has no expressions, and every loop has a limit.
+
+### What this borrows
+
+This proposal follows a method that another project already uses.
+
+- **Harbor ATIF:** The [Agent Trajectory Interchange Format](https://docs.harborframework.com/agents/atif.md)
+  is the file format that [Harbor](https://github.com/harbor-framework/harbor) uses to record what an
+  agent did. It is a written spec that many separate tools must follow, as AIP's spec is.
+- **`atif-tck`:** The [`atif-tck`](https://github.com/jamesward/atif-tck) project on GitHub tests whether
+  tools follow the ATIF spec. It writes the spec's rules in Lean and checks tools with a shared set of
+  test cases.
+- **What AIP takes from them:** The path from spec to Lean to shared tests, a list of rules with ids, a
+  list of open questions, and one mistake per test.
+- **What is new for AIP:** ATIF tests ask whether a file is valid. AIP tests must also ask whether a run
+  gives the right result.
+
+[Evidence from a similar project](#evidence-from-a-similar-project) has the details.
+
+### What it adds
+
+- **For users:** A better tested engine, with nothing to install or learn.
+- **For maintainers:** A test suite that shows which spec rules are covered.
+- **For procedure authors:** An optional command, `aip verify`, that proves facts about one procedure.
+  One example is "no refund is sent before the review step has run".
+- **For people building another engine:** A shared set of JSON tests that shows whether it follows the
+  spec.
+
+### See an example
+
+[`examples/formal-verification`](../examples/formal-verification/README.md) is a small procedure that you
+can run today. It compiles with no errors and passes ordinary tests, but it can send a refund that nobody
+checked. The example shows the mistake, how a proof would catch it, and the fix.
+
+### What stays the same
+
+- **Commands:** `aip compile` and `aip run` work as they do now, with or without Lean.
+- **Language:** Verification adds no keywords and no syntax. This work may suggest corrections to the
+  spec. Those follow the normal process for a language change.
+- **Bundles:** Existing bundles keep their contents and their ids.
+- **Dependencies:** The Python package gains none.
+
+### Status
+
+- **Stage:** This is a proposal, written on 2026-12-18 against release 0.9.2. The new commands, folders
+  and files it describes do not exist yet. The Lean code shown here is a sketch that Lean has not
+  checked.
+- **Bug fix:** The bug in the example below is already fixed, under `[Unreleased]` in the changelog.
+- **What is needed:** The AIP team needs to answer the four questions in
+  [Decisions needed](#decisions-needed).
+
+## Example: how verification catches a real bug
+
+This bug was in release 0.9.2. It made the engine accept an answer that the spec says to reject.
+
+### Background: what a decision model returns
+
+- **Decision model:** A small, fast model that answers a fixed question. The
+  [README](../README.md) also calls it a System One model, after the quick, intuitive kind of thinking.
+- **Labels:** The answers the model may choose from. Here they are `angry` and `calm`.
+- **Probability:** A number from 0 to 1 for each label. It shows how likely the model thinks that label
+  is. In this example the numbers add up to 1.
+- **Bar:** A minimum that the author sets. The probability must be above the bar for the answer to
+  count.
+
+### The line in the procedure
+
+A step called `triage` asks the model for the tone of a customer message. A later `Aggregate` step, called
+`summarize`, checks the answer with this line.
+
+```
+not_angry: All triage.tone != angry With Probability_Above 0.58
+```
+
+Read it from left to right.
+
+- **`not_angry`:** This is the name of the result. The result is true or false.
+- **`All`:** Every answer checked must pass. This example checks one answer.
+- **`triage.tone`:** This is the answer to check. It is the `tone` answer from the `triage` step.
+- **`!= angry`:** This is the test. `!=` means "is not", so the test is "the tone is not angry".
+- **`With Probability_Above 0.58`:** This is the bar. The probability of "not angry" must be more than
+  0.58.
+
+In plain English: "Set `not_angry` to true only if the model is more than 58% sure that the customer is
+not angry."
+
+### What went wrong
+
+1. **The model answers.** It gives `angry` 0.42 and `calm` 0.58.
+2. **The engine works out "not angry".** The spec defines `!= angry` as 1 minus the `angry` number, so the
+   same rule works for any number of labels. The exact answer is 1 − 0.42 = 0.58.
+3. **The spec requires the answer to be above the bar.** The probability is 0.58 and the bar is 0.58. The
+   two are equal, so the result should be **false**.
+4. **The engine gets a slightly different number.** Computers store most decimals as close
+   approximations. Python's answer to `1 - 0.42` is 0.5800000000000001.
+5. **The engine returns the wrong result.** Its number is a tiny bit above 0.58, so it returns **true**.
+6. **The procedure continues on a weak answer.** The author set the bar to stop exactly this.
+
+The project had a test for an answer exactly at the bar. That test did not use `!=`, so no subtraction
+happened and the test passed.
+
+### How verification would catch it
+
+1. **A maintainer writes the rule in Lean.** The rule is "the probability must be above the bar", using
+   exact decimals.
+2. **The maintainer chooses the situations.** A small generator tries every hundredth from 0 to 1, with
+   the bar at exactly the same number. All of them are needed, because the bug shows up for only 20 of
+   the 101 values.
+3. **Lean works out the correct result.** For every one of these cases the result is false.
+4. **The Python engine runs the same cases.** Version 0.9.2 returns true for 20 of them.
+5. **The test fails.** The team sees the bug before the release.
+
+**The value:** This bug was found because someone happened to read the spec next to the code.
+With verification, the test suite would make that comparison on every change.
+
+## How it works
+
+The proposal has two parts. Both use the same Lean rules.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/formal-verification-pipeline-dark.svg">
+  <img src="figures/formal-verification-pipeline-light.svg" alt="Two tracks. Language track: specification, Lean semantics, conformance suite, implementations. Procedure track: compiled graph, Lean theorems, proof check, certificate. Every proof in the procedure track imports the Lean semantics.">
+</picture>
+
+- **Language track:** This checks AIP itself. It asks, "Does the engine do what the spec says?" It
+  produces JSON test cases when the language changes, and CI runs them on every change.
+- **Procedure track:** This checks one procedure. It asks, "Does my procedure keep its promises?" It
+  produces a certificate, and it runs only when an author asks.
+
+These terms appear in the rest of the document.
+
+- **Semantics:** The exact meaning of each AIP rule, written in Lean.
+- **Theorem:** A statement that Lean has proved for every possible case.
+- **Conformance suite:** The set of test cases that every AIP engine must pass. It is also called a
+  technology compatibility kit, or TCK.
+- **Certificate:** A JSON file that lists what was proved about one bundle.
+
+The AIP compiler already produces a graph, and the engine runs that graph. Lean would read the same
+graph, from the JSON that `aip compile --json` prints today. The compiler's output stays as it is.
+
+## How it stays optional
+
+`aip verify` reads the bundle and writes a separate file. The normal path never reads that file.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/formal-verification-optional-dark.svg">
+  <img src="figures/formal-verification-optional-light.svg" alt="The existing path runs from the folder through aip compile, the bundle and aip run to the record. A dashed branch leaves the bundle for aip verify, which also reads an optional verify folder, and ends at a certificate. No arrow returns to the existing path.">
+</picture>
+
+### Five levels
+
+Each person or team picks a level. Each level is useful without the ones above it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/formal-verification-adoption-dark.svg">
+  <img src="figures/formal-verification-adoption-light.svg" alt="A staircase of five levels: nothing, conformance, generated checks, own properties and team policy, with the people each one concerns.">
+</picture>
+
+| Level | What someone does | What they install | What they get |
+|---|---|---|---|
+| 0. Nothing | They write, compile and run as they do now. | Nothing | The same AIP, with a better tested engine. |
+| 1. Conformance | The project's CI runs the JSON cases. | Nothing new | Evidence that the engine follows the rules. |
+| 2. Generated checks | An author runs `aip verify` and can pick ready-made promises. | Lean | A second check of the compiled graph, and proofs of the promises they picked. |
+| 3. Own properties | An author adds a `verify/` folder. | Lean | Proofs of the author's own promises. |
+| 4. Team policy | A server accepts only procedures with a certificate. | Lean in the team's CI | A check on every published procedure. |
+
+- **Default:** Level 0 is the default and stays fully supported.
+- **Lean knowledge:** Only level 3 requires writing Lean.
+
+### Rules that protect the choice
+
+Each rule can be checked by a test or by a review of the files it names.
+
+| Rule | How to check it |
+|---|---|
+| `aip compile` and `aip run` work the same without Lean. | CI runs the existing tests with no Lean installed. |
+| Verification leaves the bundle and its id unchanged. | A test compiles a folder with and without `verify/` and compares the ids. |
+| Verification adds no keyword and no syntax. | `keywords.py` and the parser stay unchanged. |
+| The engine ignores certificates. | A test checks that `src/aip/model/` never imports the verify module. |
+| AIP looks for Lean only during `aip verify`. | A missing Lean gives a one-line install hint. |
+| The Python package gains no dependency. | The dependency list in `pyproject.toml` stays unchanged. |
+| A missing certificate causes no warning. | `aip compile` and `aip info` say nothing about it. |
+
+The bundle rule already holds. A `verify/` folder was added to `dynamic-policy` as a trial, and the
+bundle id stayed the same.
+
+### Contributors do not need Lean
+
+- **Changing a rule:** A contributor changes the spec and the engine as they do today.
+- **Pending list:** They add the affected cases to `tck/pending.json`, with the rule's id and a short
+  reason. The tests then skip those cases and report them as skipped.
+- **Follow-up:** Someone who knows Lean updates the semantics later and clears the list.
+- **Keeping the list honest:** CI prints the number of pending cases on every run. The release notes list
+  them, so everyone can see which rules are unchecked.
+- **The JSON cases:** They run in pytest with the other tests, on Linux and on Windows.
+- **The Lean job:** It creates the run cases again and compares them with the saved ones. This catches a
+  case that someone edited by hand to match the engine. The job is required only when a pull request
+  changes `formal/` or a saved run case. CI installs Lean for it.
+
+`AGENTS.md` has a table of places to change when a run's behaviour changes. It gains one row: the Lean
+rule, or an entry in `tck/pending.json`.
+
+### A team can choose to require it
+
+- **Setting:** A server operator can set `require_certificate = true`. The default is false.
+- **Effect:** The server then refuses to publish a bundle that has no accepted certificate.
+- **Scope:** The setting affects publishing only. Local runs keep working.
+- **Who checks the proofs:** The team's own CI runs `aip verify`, and the server accepts certificates only
+  from that CI. The server itself never runs Lean.
+
+## Part 1: check that AIP follows its spec
+
+### Compiler tests
+
+These tests check that the compiler accepts good files and reports the right error for bad ones. They
+need no Lean.
+
+- **What exists today:** The spec lists 44 diagnostic codes. `tests/test_check.py` has 56 cases that cover
+  43 of them. The last one, `syntax_error`, has its own test in the same file.
+- **What changes:** The cases move from Python to JSON. Any other AIP compiler can then use them.
+- **What a case holds:** A source file and the diagnostic it must produce.
+
+```json
+{
+  "id": "compile/unknown-step",
+  "language_version": "0.9",
+  "rule": "unknown_step",
+  "source": "compile/unknown-step.aip",
+  "expect": {"code": "unknown_step", "severity": "error", "line": 3, "column": 47, "step": "t"}
+}
+```
+
+- **One mistake per case:** Some compilers stop at the first error. A file with two mistakes could fail a
+  correct compiler that reports the other one.
+- **Work needed:** 50 of the 56 cases already report one diagnostic. The other six report two.
+- **The six cases:** The spec says that a finding which is only the result of another one is not reported.
+  Someone must compare each of the six with that rule. Some may turn out to be compiler bugs. The others
+  need a smaller source file.
+
+### The rules in Lean
+
+The semantics are a small AIP engine written in Lean. They work one event at a time. An event is
+something that moves a run forward.
+
+- **Start:** The run opens with its inputs and a batch size.
+- **Answer:** A model, an agent or a script replies. The reply is a value or an error.
+- **Retry:** The client asks to run a failed step again.
+
+After each event, the run is waiting for an answer, finished or failed. The Python engine has the same
+shape, with `start`, `resume` and `retry`.
+
+```lean
+-- A sketch. It has not been checked by Lean.
+inductive Event where
+  | start  (inputs : State) (batch : Nat)
+  | answer (replies : List (CallSite × Reply))
+  | retry
+
+def step   (g : Graph) (run : RunState) (e : Event) : RunState
+def replay (g : Graph) (events : List Event) : RunState
+```
+
+Here is how to read it.
+
+- **`CallSite`:** This says which step is asking, in which loop pass, and on which attempt.
+- **`Reply`:** This is one answer, or one error.
+- **`step`:** This takes a graph, a run and one event. It returns the run after that event.
+- **`replay`:** This applies a list of events in order.
+- **One answer event, many replies:** The engine can send a whole batch of questions in one model call.
+  The replies arrive together, or the whole call fails.
+
+This design has two benefits.
+
+- **One definition, two uses:** Lean can run the rules to work out expected results. Lean can also prove
+  facts about the same rules.
+- **Any model, agent or script:** A proof covers every possible list of events, so it holds whatever the
+  model says.
+
+#### Open questions in the spec
+
+Writing exact rules shows where the spec needs more detail. These questions came up during this work.
+
+- **Bars:** The spec should say that bars compare exact decimal values. This covers `Probability_Above`
+  and `Confidence_Below`.
+- **Meaning of `!=`:** The spec describes it in two ways. One is "1 minus the label's probability". The
+  other is "add up every other label". They differ when the probabilities do not add up to 1. With three
+  labels at 0.33 each, the first gives 0.67 and the second gives 0.66. The engine uses the first.
+- **Odd model answers:** The engine accepts probabilities that do not add up to 1. It also accepts a
+  `value` that is not the most likely label. The spec should say whether this is allowed.
+- **Rounding:** The engine rounds some confidence values to six decimal places. The spec should say where
+  rounding applies.
+- **Empty lists:** `All` over an empty list returns true in the engine. The spec should say so.
+
+Questions like these go in `tck/open-questions.md`. A test that depends on an open question names the
+answer it assumes. An engine that uses a different answer skips that test. The list shrinks as the team
+updates the spec.
+
+### What Lean proves about the language
+
+These facts are proved once. They then hold for every valid procedure.
+
+| Theorem | What it means | Source |
+|---|---|---|
+| `ends_within_bound` | After each event, the run stops within a known number of steps. | spec 2.6 |
+| `reads_are_defined` | Every step before `End` finds the values it reads. | spec 2.2 |
+| `no_double_write` | Outside a loop, a run writes each key at most once. Inside loops, one pass of the innermost loop writes it at most once. | spec 2.3 |
+| `bars_fail_closed` | An answer at or below its bar never helps a check pass. | spec 2.5 |
+| `batch_invariant` | A completed run gives the same result at every batch size, if the replies are the same. | runtime.md, Batching |
+
+- **Retries:** A client can retry as often as it likes, so a whole run has no fixed limit.
+  `ends_within_bound` therefore covers the work after each single event.
+- **Failed and paused runs:** `batch_invariant` covers completed runs only. When a pass fails, a larger
+  batch may already have run later passes. The record is then longer, and `runtime.md` allows this.
+- **Real models:** Lean cannot show that a model gives the same answer alone and in a batch. That stays an
+  assumption, and the certificate says so.
+
+### The conformance suite
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/formal-verification-tck-dark.svg">
+  <img src="figures/formal-verification-tck-light.svg" alt="On the left, maintainers with Lean run a small procedure through the Lean interpreter to produce case.json, which is committed. On the right, any CI replays the case through an adapter and the engine and compares the outcome, which either agrees or differs.">
+</picture>
+
+1. **Choose:** A person or a generator picks a small procedure, its inputs and its answers.
+2. **Work out the result:** The Python compiler produces the graph. Lean replays the events on that graph
+   and writes the expected result to a JSON file.
+3. **Review:** A person compares each new case with the spec rule it tests.
+4. **Commit:** The JSON file goes into the repository.
+5. **Replay:** CI runs the case on the Python engine. This step needs no Lean.
+6. **Compare:** A different result fails the test.
+
+Creating a case needs both Python and Lean. Running a saved case needs only Python.
+
+This is the case for the bug in the example.
+
+```json
+{
+  "id": "aggregate/not-equal-exactly-at-bar",
+  "language_version": "0.9",
+  "semantics_version": "0.9.0",
+  "rule": "AIP-AGG-001",
+  "source": "aggregate/not-equal-exactly-at-bar.aip",
+  "events": [
+    {"start": {"inputs": {"text": "Why was I charged twice?"}, "batch": 1}},
+    {"answer": [
+      {"step": "triage", "passes": [], "attempt": 0,
+       "give": {"tone": {"value": "calm", "confidence": "0.16",
+                         "probabilities": {"angry": "0.42", "calm": "0.58"}}}}
+    ]}
+  ],
+  "expect": {
+    "status": "done",
+    "trace": ["start", "triage", "summarize", "end"],
+    "result": {"summary": {"not_angry": {"value": false}}}
+  }
+}
+```
+
+- **`events`:** What happens during the run, in order. The answers replace a real model, agent or script.
+- **`semantics_version`:** The version of the Lean rules that produced the case. The language version is
+  too broad for this, because a small addition to the language can ship without changing it.
+- **`rule`:** The id of the spec rule being tested. `tck/rules.json` lists the rules covered so far, so the
+  team can see which ones have no test.
+- **`expect`:** The correct outcome, written by Lean. Its contents depend on how the run stops.
+
+| `status` | What `expect` holds |
+|---|---|
+| `done` | The result, and the steps that ran. |
+| `paused` | The tasks that are waiting, each with its step and loop pass. |
+| `failed` | The kind of error, the step and loop pass where it happened, and whether a retry is allowed. |
+
+These rules decide whether an engine's outcome matches.
+
+- **Steps in a loop:** A `trace` entry for a loop step is an object that also holds its loop passes. The
+  entry for a finished loop holds the reason it stopped.
+- **Numbers:** The file stores numbers as text to keep the decimals exact. A number from the engine
+  matches when it is the closest floating-point number to the expected decimal.
+- **Ignored parts:** Timings and the wording of error messages are not compared.
+- **Batch size:** Each case states its batch size. Failed and paused runs can differ between batch sizes,
+  so each one is compared at its own size.
+
+**Fairness:** A correct engine must always pass. A theorem called `suite_is_fair` would prove that the
+suite accepts every engine that follows the rules.
+
+**Coverage:** Testing every possible run is impossible. `dynamic-policy` has 400 possible sequences of
+answers with three policies. With 20 policies it has about 1.15 × 10^18. The generator therefore covers every
+small case up to a set size, then at least one case for each rule and each limit. Examples of limits are a
+bar, a loop cap and an empty list.
+
+### Connecting the suite to the engine
+
+A small adapter in `tests/test_conformance.py` does this work.
+
+- **Job:** It loads a case, gives the events to the engine and compares the outcomes.
+- **Reuse:** `ScriptedResolver` and `Engine.resume` already accept prepared answers.
+- **Helpful engine change:** Scripts and models cannot see the full loop position when they are called.
+  Adding it would make matching simpler. It changes what a runtime must do, so it needs its own issue.
+  The adapter can use the call order until then.
+- **Scripts in cases:** A case uses a tiny script that prints a fixed answer. These scripts must run on
+  both Linux and Windows.
+
+**When a test fails:** The mistake may be in the engine, in the Lean rules or in the spec. The team fixes
+the one that is wrong.
+
+## Part 2: check one procedure
+
+### What `aip verify` does
+
+`aip verify` takes a folder or a bundle. A bundle does not contain the `verify/` folder, so checking an
+author's promises needs the folder.
+
+1. **Compile:** It builds the graph in the same way as `aip compile`.
+2. **Translate:** It places the graph in a Lean file.
+3. **Check the translation:** Lean prints the graph back, and `aip` compares it with the original. This
+   makes sure the proof is about the right procedure.
+4. **Check the graph:** Lean runs a check called `wellFormed`. When it passes, the general proofs from
+   Part 1 apply to this procedure.
+5. **Prove the promises:** Lean checks the ready-made promises the author picked, and any the author wrote.
+6. **Record:** It writes the results to `<name>.cert.json` in the current folder. The `-o` option chooses
+   another place.
+
+The output would look like this.
+
+```
+$ aip verify examples/language/dynamic-policy
+dynamic_policy  bundle 3f9a…  language 0.9
+  checked  the graph is well formed, so the 5 language theorems apply
+  proved   before(draft, check)
+  proved   returned_work_was_checked
+  assumed  policies is not empty
+  assumed  the model and the agent return answers of the declared type
+  assumed  the model gives the same answer alone and in a batch
+wrote dynamic_policy.cert.json
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The graph passed, and every promise was proved. |
+| 1 | The procedure does not compile, or a promise was not proved. |
+| 2 | The path is missing. |
+| 3 | Lean is not installed. |
+| 4 | Lean and the AIP compiler disagree about the graph. This is a bug in AIP, and the message asks the author to report it. |
+| 5 | Lean could not finish. For example, a download failed or a file in `verify/` has an error. |
+
+**What the graph check is worth:** The compiler already rejects most bad procedures, so nearly every
+procedure that compiles will pass. The check is a second opinion on the compiler. The promises are what
+tell an author something new about their own procedure.
+
+**Finding disagreements early:** The project's Lean job runs `wellFormed` on every example and on every
+compiler case that should be accepted. Authors should rarely see exit code 4.
+
+### Example: an author's own promise
+
+`dynamic-policy` takes a task and a list of policies. It checks the work against each policy and revises
+it when a check fails.
+
+1. **The promise:** "The work I return has been checked."
+2. **The tests:** All 444 sequences of answers for one, two and three policies were run on the real
+   engine. 73 runs finished, and all of them kept the promise. The other 371 stopped at the loop limit,
+   as designed.
+3. **The gap:** The tests did not include an empty list of policies. With an empty list, the loop has
+   nothing to check, so the procedure returns **unchecked** work. A run on the engine confirmed this.
+4. **How Lean helps:** A proof must cover every list, including the empty one. The proof would fail and
+   point to this case.
+5. **The fix:** The author can add a step that refuses an empty list. The author can also state the
+   assumption "policies is not empty", and the certificate will show it.
+
+In Lean, the promise looks like this.
+
+```lean
+-- examples/language/dynamic-policy/verify/Properties.lean
+-- A sketch. It has not been checked by Lean.
+theorem returned_work_was_checked (events : List Event) (r : Done)
+    (notEmpty : policiesIn events ≠ [])
+    (h : replay dynamicPolicy events = .done r) :
+    r.trace.lastInput "check" "work" = some (r.result "work") := by
+  ...
+```
+
+It says: "For every run that starts with at least one policy and finishes, the last work the `check` step
+saw is the work in the result."
+
+**Read the statement as well as the name.** This theorem says the work was checked. It does not say that
+every check passed. An author who needs that must state it as a second promise.
+
+### Ready-made promises
+
+The Lean library would include common promises. An author picks one and fills in the step names in
+`verify/promises.json`. This needs no Lean code, so it belongs to level 2.
+
+- **Before:** Step B runs only after step A has run.
+- **Only if:** Step B runs only if a given answer had a given value.
+
+```json
+{"promises": [{"before": ["draft", "check"]}]}
+```
+
+A third promise is more difficult. **Last judged** says that the returned value is the last one a named
+check looked at. It needs a hand-written proof at first, so it belongs to level 3.
+
+### The certificate
+
+```json
+{
+  "bundle_id": "3f9a…",
+  "language_version": "0.9",
+  "semantics_version": "0.9.0",
+  "lean_toolchain": "leanprover/lean4:…",
+  "properties_sha256": "b71c…",
+  "graph": "well_formed",
+  "theorems": [
+    {"name": "before(draft, check)", "status": "proved", "axioms": ["propext"],
+     "statement": "…", "assumes": []},
+    {"name": "returned_work_was_checked", "status": "proved", "axioms": ["propext"],
+     "statement": "∀ (events : List Event) (r : Done), policiesIn events ≠ [] → …",
+     "assumes": ["policiesIn events ≠ []"]}
+  ],
+  "always_assumed": [
+    "the model and the agent return answers of the declared type",
+    "the model gives the same answer alone and in a batch"
+  ]
+}
+```
+
+- **`bundle_id`:** The exact bundle that was checked. Editing the procedure creates a new bundle, which
+  needs a new certificate.
+- **`properties_sha256`:** A hash of the `verify/` folder.
+- **`statement`:** What was proved, as Lean prints it. A name can promise more than the theorem proves, so
+  readers need the full statement.
+- **`assumes`:** The conditions the proof depends on. `aip verify` takes them from the statement, so an
+  author cannot leave one out.
+- **`always_assumed`:** The conditions that every certificate depends on. Lean cannot check them.
+- **`axioms`:** The basic facts the proof relies on. Lean has three standard ones, called `propext`,
+  `Classical.choice` and `Quot.sound`. Seeing them is normal. `aip verify` reports a theorem as failed if
+  it uses any other. One example is `sorryAx`, which marks an unfinished proof.
+
+**Trust:** Anyone can edit a JSON file, so a certificate is only as good as its source.
+
+- **Checking a procedure you trust:** Run `aip verify` again on its folder.
+- **Checking a stranger's `verify/` folder:** Lean files can run code while Lean checks them. Treat the
+  folder like any other unknown program, and check it only inside a sandbox.
+- **Servers:** A server accepts certificates only from a CI system it trusts. It never checks proofs
+  itself. [`server-design.md`](server-design.md) says the server never runs a step, a script or a model,
+  and this keeps to the same idea.
+
+## What is proved, tested and assumed
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/formal-verification-trust-dark.svg">
+  <img src="figures/formal-verification-trust-light.svg" alt="Three columns. Proved: every event ends within its bound, no key is written twice outside loops, batch size leaves a completed run's result alone, and a procedure's own promises. Tested: the Python engine follows the semantics, a second runtime does too, and the emitted graph matches the compiled one. Assumed: the semantics say what the prose means, a theorem says what its author meant, a model answers the same alone or in a batch, and scripts, models and agents do good work.">
+</picture>
+
+- **Proved:** Facts about the rules written in Lean.
+- **Tested:** The Python engine follows those rules. The conformance suite checks many cases, and a bug
+  can still exist outside them.
+- **Assumed:** The Lean rules match the English spec. Each theorem says what its author meant. A model
+  gives the same answer alone and in a batch. The models, agents and scripts do good work.
+
+**Example:** Lean can prove that a message labelled `angry` always goes to `escalate`. The model is still
+responsible for choosing the right label.
+
+**Wording:** A certificate should say "verified against the rules of language version 0.9".
+
+## Evidence from a similar project
+
+[`atif-tck`](https://github.com/jamesward/atif-tck) already uses a spec, Lean and a conformance suite
+together. It tests tools against [Harbor's ATIF spec](https://docs.harborframework.com/agents/atif.md).
+The results below come from the project's own reports. They were read for this proposal and were not run
+again.
+
+| What it checked | What it found |
+|---|---|
+| Harbor's validator | 14 cases failed, 120 passed and 20 were skipped. |
+| Its own version 1 test cases | Four broke a second rule, so they could fail a correct validator. |
+| Its Lean checker against its Lean rules | Seven differences for version 1, and two checker bugs for version 2. |
+| The official ATIF test files | 17 depended on a question the spec leaves open. |
+
+**The lesson:** Each extra check found mistakes in work that people already trusted.
+
+### What AIP can reuse
+
+- **Ideas:** A list of rules with ids, a list of open questions, one mistake per test, and a proof that
+  the suite is fair.
+- **Adapter design:** It reports "the adapter broke" separately from "the test failed". AIP needs this
+  when a second engine exists.
+- **Code:** The Lean project setup, the adapter loop and one central proof. Most of the other Lean code is
+  about ATIF. Both projects use the Apache 2.0 licence.
+
+### What ATIF version 2 adds
+
+- **What is new:** Version 2 records a stream of events and has rules for turning them into finished
+  steps. This is close to how an AIP engine works.
+- **What to study:** `phase2Step` in `lean/Atif/V2/Rules.lean`. It takes the current state and one event,
+  and returns the next state. The `step` function in Part 1 has the same form.
+- **What is still new work for AIP:** `atif-tck` checks whether a file is valid. AIP must also check that
+  a run gives the right result.
+
+### Its limits
+
+- **Its proof of fairness:** It trusts the Lean compiler as well as Lean's small proof checker. The reason
+  is speed, because version 1 alone has 31,104 combinations of open questions to check. AIP can reduce
+  this by answering its open questions in the spec.
+- **Its checker:** It is tested against the Lean rules on many files. It is not proved to match them.
+
+## Where the files go
+
+| Path | Contents | Who needs it |
+|---|---|---|
+| `formal/` | The Lean rules, the graph reader, the proofs and the case generator. | Maintainers of the Lean rules |
+| `tck/` | The JSON cases, their `.aip` files, `rules.json`, `open-questions.md` and `pending.json`. | Anyone with an AIP compiler or engine |
+| `tests/test_conformance.py` | The adapter for the Python engine. | The project's CI |
+| `src/aip/compiler/lean.py` | The step that places the graph in a Lean file. | `aip verify` |
+| `src/aip/compiler/verify.py` | The Lean lookup, the build and the certificate. | `aip verify` |
+| `verify/` in a procedure's folder | `promises.json` for ready-made promises, and Lean files for the author's own. | Authors at levels 2 and 3 |
+
+- **Installed package:** `formal/` and `tck/` stay out of it. The package already includes `examples/`, so
+  an example's `verify/` folder would ship as a few small text files.
+- **Source package:** It includes `tck/`, because the tests need the cases. It leaves out `formal/`.
+- **First run:** The first `aip verify` downloads the Lean rules from the matching AIP release on GitHub, so
+  it needs a network connection.
+- **Keeping Lean small:** The Lean rules use no Mathlib. Mathlib is a large library of mathematics that
+  takes a long time to download and build.
+
+## Build it in small steps
+
+Each slice is useful alone, so the team can stop after any of them.
+
+| Slice | What is built | Done when |
+|---|---|---|
+| 1. Compiler tests | The rule list for the 44 diagnostic codes, the open-questions list and the compiler cases as JSON. | Every code has a case, pytest runs them all, and the six cases with two diagnostics are settled. |
+| 2. Simple procedures | The Lean graph reader, the rules for every step type without loops, exact decimals, the case format and the adapter. This includes agent tasks that receive a good answer. | The suite passes on the fixed engine. It fails when `complement` in `answers.py` is changed back to `1 - p`. |
+| 3. Loops | `For`, `Until`, `Times`, fold, loop limits and nested loops, at batch size 1. | Every loop form and every limit in spec 2.6 has a passing case. |
+| 4. Failures and batches | Refused answers, errors, retries and larger batches. | Completed runs give the same result at batch sizes 1, 2 and 10. Failed and paused runs match at each size. |
+| 5. Language proofs | The five theorems and `suite_is_fair`. | Lean accepts each proof with only its three standard axioms. |
+| 6. `aip verify` | The graph check, the ready-made promises Before and Only if, and the certificate. | Level 2 works on every example. |
+| 7. Author promises | Lean files in the `verify/` folder, and the Last judged promise. | `returned_work_was_checked` is proved for `dynamic-policy`. |
+| 8. Server setting | `require_certificate`, and the check that a certificate comes from a trusted CI. | A server with the setting refuses a bundle that has no accepted certificate. |
+
+- **Start with slice 1:** It needs no Lean, so the team can try the test format at low cost.
+- **Review after slice 2:** This slice shows whether Lean finds new problems. If it finds only the bug
+  already fixed, the team should reconsider the later slices.
+- **Time needed:** The effort is unknown. Slice 2 gives the first real measure, so estimate the later
+  slices after it. For a sense of size, `atif-tck` has about 7,600 lines of Lean for two versions of its
+  format.
+- **Least certain:** Slices 5 to 7, because they depend on proofs. Each theorem can ship alone. If one
+  cannot be proved as written, the team changes its statement or drops it.
+
+If the team accepts the proposal, the slices move to a tracking issue. `AGENTS.md` keeps plans out of the
+repository.
+
+## Costs and risks
+
+- **More to maintain:** Each change to how a run works also needs a change in Lean. At least one
+  maintainer must know Lean and want this job. Without one, the pending list will grow and the suite will
+  lose its value.
+- **Lean's own cost:** The download size, the build time and the added CI minutes have not been measured.
+  Slice 2 should report all three.
+- **Lean upgrades:** A new Lean release can break old proofs. The project would pin one version and
+  upgrade on purpose.
+- **Mistakes in the Lean rules:** A person translates the spec by hand. A mistake there creates wrong test
+  cases. Review against the spec and disagreements with the engine help to find it.
+- **Skill needed:** Few authors will write their own proofs. The ready-made promises are there for
+  everyone else.
+
+### Other options considered
+
+- **Property-based tests:** A tool such as Hypothesis creates random inputs. This is the cheapest option.
+  A person still has to write each expected rule in Python, and can miss the same cases.
+- **TLA+:** This tool checks designs and suits the pause and batch rules. It checks up to a fixed size, so
+  it gives no proof for lists of every length.
+- **An engine written in Lean:** This would remove the gap between the proof and the program. It would also
+  replace the working Python engine and require Lean for every user.
+
+## Decisions needed
+
+The default applies unless someone objects.
+
+| Question | Default |
+|---|---|
+| 1. How should the spec define probabilities and bars? | Bars compare exact decimals, for both `Probability_Above` and `Confidence_Below`. `!=` means 1 minus the label's probability, as the engine does today. The other number questions in [Open questions in the spec](#open-questions-in-the-spec) are answered before slice 2. |
+| 2. What should `All` over an empty list return? | True, as today. The spec should say so, and the compiler could add a note for authors. |
+| 3. Should `formal/` and `tck/` live in this repository? | Yes, so a rule and its tests change together. |
+| 4. Who will maintain the Lean rules? | No default. Slices 1 and 2 can start as a trial. Slice 3 waits until someone agrees. |

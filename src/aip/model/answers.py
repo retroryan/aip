@@ -17,6 +17,7 @@ route's `Confidence_Below` reads `confidence`, a different number."""
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from aip.model.types import JSON
@@ -68,6 +69,12 @@ def score_confidence(probabilities: list[float], level: int) -> float:
     return round(max(0.0, 1 - spread / even), 6)
 
 
+def complement(p: float) -> float:
+    """One minus a probability, worked out in decimal: a float's `1 - 0.42` is
+    0.5800000000000001, which would clear a bar of 0.58 that the answer only meets (spec 2.5)."""
+    return float(1 - Decimal(str(p)))
+
+
 def probability_of(answer: JSON, type: str, value: Any) -> float | None:
     """The probability `answer` puts on `== value`: `noul` or `1 − noul` for a `true_or_false`,
     the label's entry in `probabilities` otherwise; None when the answer has none."""
@@ -78,7 +85,7 @@ def probability_of(answer: JSON, type: str, value: Any) -> float | None:
             p = probs.get("true") if isinstance(probs, dict) else None
         if p is None:
             return None
-        return float(p) if value is True else 1 - float(p)
+        return float(p) if value is True else complement(float(p))
     probs = answer.get("probabilities")
     if not isinstance(probs, dict):
         return None
@@ -86,4 +93,4 @@ def probability_of(answer: JSON, type: str, value: Any) -> float | None:
     return None if p is None else float(p)
 
 
-__all__ = ["true_or_false", "choice", "score", "choice_confidence", "score_confidence", "probability_of"]
+__all__ = ["true_or_false", "choice", "score", "choice_confidence", "score_confidence", "complement", "probability_of"]

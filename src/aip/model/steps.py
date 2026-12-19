@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from aip.model.answers import probability_of
+from aip.model.answers import complement, probability_of
 from aip.model.procedure import Aggregation, Flow, Loop, Procedure, Question, Step
 from aip.model.resolver import DecisionRequest
 from aip.model.types import (
@@ -362,7 +362,7 @@ def resolve_condition(answer: JSON, type: str | None, operator: str | None, word
     holds = equal if operator != "!=" else not equal
     p = probability_of(answer, type or "", target) if type else None
     if p is not None and operator == "!=":
-        p = 1 - p
+        p = complement(p)
     barred = bar is not None and (p is None or p <= bar)
     if barred:
         holds = fails_as

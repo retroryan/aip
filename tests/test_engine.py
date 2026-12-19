@@ -465,6 +465,21 @@ class Aggregations(EngineCase):
         just_above = steps.resolve_condition(answers.true_or_false(0.71), "true_or_false", None, None, 0.7, fails_as=False)
         self.assertEqual((just_above["holds"], just_above["barred"]), (True, False))
 
+    def test_no_condition_at_its_bar_holds_by_rounding(self):
+        """Spec 2.5: the model's probabilities arrive in hundredths, and one exactly at the bar is
+        barred, also when it is one minus the number the model gave (`== false`, `!=`)."""
+        from aip.model import steps
+        for n in range(101):
+            p, rest = n / 100, (100 - n) / 100
+            yes, tone = answers.true_or_false(p), answers.choice({"angry": p, "calm": rest})
+            for answer, type, operator, word, at in (
+                    (yes, "true_or_false", "==", "true", n), (yes, "true_or_false", "==", "false", 100 - n),
+                    (yes, "true_or_false", "!=", "true", 100 - n), (yes, "true_or_false", "!=", "false", n),
+                    (tone, "choice", "==", "angry", n), (tone, "choice", "!=", "angry", 100 - n)):
+                for bar in range(101):
+                    r = steps.resolve_condition(answer, type, operator, word, bar / 100, fails_as=False)
+                    self.assertEqual(r["barred"], at <= bar, f"{operator} {word} at {at}/100 with the bar at {bar}/100")
+
 
 SCRIPTS = '''
 Procedure scripted "A script drives a route."
@@ -1420,7 +1435,7 @@ class Answers(unittest.TestCase):
         self.assertEqual(answers.score({"low": 0.0, "medium": 0.57, "high": 0.43})["confidence"], 0.355)
         self.assertEqual(answers.score_confidence([0.2] * 5, 2), 0.0)
         self.assertEqual((answers.choice({"only": 1.0})["confidence"], answers.score({"only": 1.0})["confidence"]), (1.0, 1.0))
-        self.assertEqual(answers.probability_of(answers.true_or_false(0.98), "true_or_false", False), 1 - 0.98)
+        self.assertEqual(answers.probability_of(answers.true_or_false(0.98), "true_or_false", False), 0.02)
         self.assertEqual(answers.probability_of(answers.choice({"a": 0.6, "b": 0.4}), "choice", "b"), 0.4)
         self.assertEqual(answers.probability_of(answers.score({"low": 0.6, "high": 0.4}), "score", "high"), 0.4)
         self.assertIsNone(answers.probability_of({"value": True}, "true_or_false", True))

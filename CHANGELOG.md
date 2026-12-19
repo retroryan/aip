@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **An answer exactly at its bar could clear it.** For a condition with `!=` or `== false`, the probability is one minus the number the model gave, and rounding could put it just over the bar: `!= angry With Probability_Above 0.58` held when the model gave `angry` 0.42. The subtraction is now exact, so an answer at the bar never clears it, as the spec says.
+
 ## [0.9.2] — 2026-12-17
 
 One fix. Procedures and bundles made with 0.9.0 or 0.9.1 work as they are.

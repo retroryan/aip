@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - **An answer exactly at its bar could clear it.** For a condition with `!=` or `== false`, the probability is one minus the number the model gave, and rounding could put it just over the bar: `!= angry With Probability_Above 0.58` held when the model gave `angry` 0.42. The subtraction is now exact, so an answer at the bar never clears it, as the spec says.
+- **The `dynamic-policy` example returned unchecked work when it was given no policies.** With nothing to check, `All` over the empty list is true, so the run finished as if every policy had passed. It now hands the work to the requester, saying that nothing checked it. A procedure of your own that acts on an `All` or a `None` of a list that may be empty has the same gap: ask an `Any` of the same list too, as the example does. The spec now says what each aggregation gives for an empty list; what the runtime does has not changed.
 
 ## [0.9.2] — 2026-12-17
 

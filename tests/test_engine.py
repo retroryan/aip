@@ -388,6 +388,32 @@ class Aggregations(EngineCase):
         run = engine.start(self.load(program(AGGREGATE)), {"work": "Dear customer", "policy": policy})
         return engine, resolver, run
 
+    def test_over_an_empty_list_all_and_none_are_true_and_any_is_false(self):
+        """Spec 2.5: with no answers a bar has nothing to test, so it does not fail them closed."""
+        source = """
+            Procedure empty_list "x"
+            Start "x" { items: list  Next_Step each }
+            For each Over items As item, At_Most 5, Collect verdict Into verdicts {
+              Decide check "x" { Read item  Answer_Questions { ok: true_or_false "Fine?" }  Produce verdict  Continue }
+              Next_Step summarize
+            }
+            Aggregate summarize "x" {
+              Read verdicts
+              Aggregations {
+                every: All verdicts.ok With Probability_Above 0.9
+                some: Any verdicts.ok
+                no_failure: None verdicts.ok == false With Probability_Above 0.9
+              }
+              Produce summary
+              Next_Step end
+            }
+            End "x" { Read summary }
+        """
+        resolver = ScriptedResolver({"check": {"ok": answers.true_or_false(0.2)}})
+        run = self.engine(resolver).start(self.load(program(source)), {"items": []})
+        self.assertEqual((run.status, run.result), (DONE, {"summary": {"every": {"value": True}, "some": {"value": False}, "no_failure": {"value": True}}}), run.error)
+        self.assertEqual(resolver.requests, [])
+
     def test_all_any_none_with_bars_and_not_equal(self):
         engine, resolver, run = self.run_with(
             {"pii": answers.true_or_false(0.95), "claims": answers.true_or_false(0.6)},
@@ -722,7 +748,7 @@ class DynamicPolicy(EngineCase):
         self.assertEqual([(e["step"], e["pass"]) for e in run.history],
                          [("start", None), ("draft", None), ("check", 0), ("check", 1), ("check", 2), ("review", 0),
                           ("summarize_check", 0), ("fix", 0), ("check", 0), ("check", 1), ("check", 2), ("review", 1),
-                          ("summarize_check", 1), ("revise", None), ("end", None)])
+                          ("summarize_check", 1), ("revise", None), ("count_checked", None), ("by_checked", None), ("end", None)])
         check = run.history[3]
         self.assertEqual(check["passes"], [{"loop": "revise", "pass": 0}, {"loop": "review", "pass": 1}])
         self.assertEqual(check["answered_by"], {"model": "scripted", "endpoint": None})
@@ -750,6 +776,20 @@ class DynamicPolicy(EngineCase):
                          "no loop key is in the state, and none is kept once the run is done")
         self.assertEqual(set(run.result), {"work", "verdicts"})
         self.assertEqual(run.result["work"], "a fixed draft")
+
+    def test_with_no_policies_the_work_goes_to_the_requester_not_out_as_checked(self):
+        """`All` over an empty list is true, so the loop ends at once with work nothing checked;
+        `Any` over the same list is false, which is what by_checked reads."""
+        resolver = ScriptedResolver({"check": policy_verdicts})
+        engine = self.engine(resolver)
+        run = engine.start(self.load(self.bundle), {"task": "t", "policies": []})
+        run = engine.resume(run, {"work": "a draft"})
+        self.assertEqual((run.status, run.pause["step"]), (PAUSED, "confirm_unchecked"), run.error)
+        self.assertEqual(resolver.requests, [], "there was nothing to ask the model")
+        self.assertEqual((run.state["check_summary"], run.state["checked"]), ({"all_hold": {"value": True}}, {"any_checked": {"value": False}}))
+        self.assertIn("nothing checked this work", run.pause["tasks"][0]["prompt"])
+        run = engine.resume(run, {"requester_reply": "use it as it is"})
+        self.assertEqual((run.status, run.result), (DONE, {"work": "a draft", "verdicts": [], "requester_reply": "use it as it is"}))
 
     def test_the_cap_fails_the_run_with_else_fail_and_a_retry_hits_it_again(self):
         resolver = ScriptedResolver({"check": {"follows": answers.true_or_false(0.2)}})  # never passes
@@ -847,7 +887,8 @@ class DynamicPolicy(EngineCase):
         self.assertEqual(restored.frames[0]["count"], 0)
         self.assertEqual(restored.loops["revise"], {"index": 0}, "the loop keys travel beside the state")
         restored = engine.resume(restored, {"work": "a fixed draft"})
-        self.assertEqual((restored.status, restored.history[-2]["result"]), (DONE, {"iterations": 2}))
+        [revise] = [e for e in restored.history if e["step"] == "revise"]
+        self.assertEqual((restored.status, revise["result"]), (DONE, {"iterations": 2}))
 
 
 @needs_relate

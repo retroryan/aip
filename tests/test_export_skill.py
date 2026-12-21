@@ -85,7 +85,7 @@ def test_a_loop_body_follows_its_loop_and_says_where_a_pass_ends():
     assert "Repeat steps 8 and 9, from step 8, `check`, until `passed` is true, at most 4 passes." in text
     assert "- Now test the loop `revise`: if `passed` is true, leave the loop: this pass of `each_ticket` is over" in text
     text, _ = _render("dynamic-policy")
-    assert "- Now test the loop `revise`: if `check_summary.all_hold` is true, leave the loop: go to step 8, End." in text
+    assert "- Now test the loop `revise`: if `check_summary.all_hold` is true, leave the loop: go to step 8, `count_checked`." in text
     assert "true when every answer in `verdicts.follows` holds, where an answer holds when it is true, and you are more than 0.7 sure" in text
 
 

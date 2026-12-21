@@ -164,7 +164,7 @@ class Loops(unittest.TestCase):
         self.assertIsInstance(review, s.ForLoop)
         self.assertEqual(review.exit, s.Flow("Next_Step", "summarize_check"))
         self.assertEqual(review.body[0].flow, s.Flow("Continue"))
-        self.assertEqual(revise.exit, s.Flow("Next_Step", "end"))
+        self.assertEqual(revise.exit, s.Flow("Next_Step", "count_checked"))
         agg = p.step("summarize_check").aggregations[0]
         self.assertEqual((agg.name, agg.mode), ("all_hold", "All"))
         self.assertEqual(agg.condition, s.Condition(s.KeyRef(["verdicts", "follows"]), None, None, 0.7))

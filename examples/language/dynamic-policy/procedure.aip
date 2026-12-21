@@ -6,6 +6,10 @@
 # not more than 0.7 sure of as false, and `Until check_summary.all_hold` ends the loop the moment
 # that is true; otherwise the work is fixed and the loop goes round again. The For's passes are
 # independent, so a batch of them (`--batch`, 10 by default) is one model call.
+#
+# With no policies the For makes no passes, and `All` over an empty list is true (spec 2.5), so the
+# loop ends with work nobody checked. `Any` over an empty list is false: by_checked sends that case
+# to the requester instead of returning the work as if it had passed.
 
 Procedure dynamic_policy
   "Do a task the requester describes, checked against the policies the requester supplies."
@@ -65,9 +69,30 @@ Loop revise Until check_summary.all_hold, At_Most 3, Else_Fail {
     Continue
   }
 
+  Next_Step count_checked
+}
+
+Aggregate count_checked "At least one policy was checked." {
+  Read verdicts
+  Aggregations {
+    any_checked: Any verdicts.follows
+  }
+  Produce checked
+  Next_Step by_checked
+}
+
+Route by_checked "With no policies, nothing checked the work, so the requester decides." {
+  Read checked.any_checked
+  true  -> end
+  false -> confirm_unchecked
+}
+
+Task_Agent confirm_unchecked "No policies were given, so nothing checked this work. Show it to the requester, say so, and ask what to do with it." {
+  Read task, work
+  Produce requester_reply: string "What the requester said."
   Next_Step end
 }
 
-End "The work, and the verdict for every policy." {
-  Read work, verdicts
+End "The work, the verdict for every policy, and the requester's reply when there was no policy to check." {
+  Read work, verdicts, requester_reply
 }

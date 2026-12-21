@@ -57,7 +57,8 @@ def test_the_bundle_queries_see_every_bundle_in_the_store(scene):
     doc = blocks()
     routes = store.rows(doc["Routes, and what steers them"][0])
     assert {(r["procedure"], r["route"], r["reads"], r["source"]) for r in routes} == {
-        ("billing_support", "by_tone", "triage_decision.tone", "measured"), ("billing_support_agent", "by_tone", "tone", "agent")}
+        ("billing_support", "by_tone", "triage_decision.tone", "measured"), ("billing_support_agent", "by_tone", "tone", "agent"),
+        ("dynamic_policy", "by_checked", "checked.any_checked", "aggregated")}
     questions = store.rows(doc["Decisions and their questions"][0])
     assert [q["question"] for q in questions if q["procedure"] == "fixed_policy"] == ["pii", "claims", "tone", "length"]
 
@@ -113,7 +114,8 @@ def test_checks_answers_and_aggregations(scene):
 
     failing = store.rows(doc["Aggregations that fail most often"][0])
     assert [(r["procedure"], r["step"], r["aggregation"], r["mode"], r["computed"], r["failed"]) for r in failing] == [
-        ("fixed_policy", "summarize_check", "all_hold", "All", 5, 4), ("dynamic_policy", "summarize_check", "all_hold", "All", 2, 1)]
+        ("fixed_policy", "summarize_check", "all_hold", "All", 5, 4), ("dynamic_policy", "summarize_check", "all_hold", "All", 2, 1),
+        ("dynamic_policy", "count_checked", "any_checked", "Any", 1, 0)]
     assert failing[0]["barred"] == 4 + 3 * 4, "0.6 and 0.3 are answers the 0.7 bar turned; 0.9 is not"
 
 
@@ -217,8 +219,9 @@ def test_the_audit_of_what_runs_did(scene, served, tmp_path):
     store, ids = scene
     untaken = audit.run(store, "untaken-branches")
     assert [(r["name"], r["route"], r["branch"], r["to"]) for r in untaken] == [
-        ("billing_support", "by_tone", "angry", "escalate"), ("billing_support_agent", "by_tone", "calm", "reply")], \
-        "the model never said angry (the check sent the unsure run to escalate, which is the Confidence_Below line taken)"
+        ("billing_support", "by_tone", "angry", "escalate"), ("billing_support_agent", "by_tone", "calm", "reply"),
+        ("dynamic_policy", "by_checked", "false", "confirm_unchecked")], \
+        "the model never said angry (the check sent the unsure run to escalate, which is the Confidence_Below line taken), and every run had policies"
     assert audit.run(store, "untaken-branches", name="billing_support", session="none-such") == [], "a bundle no windowed run ran is not judged"
 
     repeated = audit.run(store, "repeated-cycles")

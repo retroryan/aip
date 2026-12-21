@@ -274,7 +274,8 @@ def test_dynamic_policy_by_name_end_to_end_recorded_under_the_client(store, tmp_
     assert client.runs(agent="mcp-smoke@1.0") == [], "the name alone is the filter"
     assert client.runs(agent="someone-else") == []
     record = store.runs[run_id]
-    assert [e["step"] for e in record["history"]] == ["start", "draft", "check", "check", "review", "summarize_check", "revise", "end"]
+    assert [e["step"] for e in record["history"]] == ["start", "draft", "check", "check", "review", "summarize_check", "revise",
+                                                        "count_checked", "by_checked", "end"]
 
 
 # ------------------------------------------------------------------------ the command

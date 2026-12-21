@@ -1,0 +1,63 @@
+# first-fix/procedure.aip
+#
+# The obvious fix, which is still wrong: gate does not use the loop's 0.8 bar. See ../README.md.
+
+Procedure send_reply_first_fix
+  "Draft a reply to a customer, check it, fix it until it passes, then send it."
+
+  Use_When
+    "A customer has written and needs a reply."
+  Requires python 3.10
+
+Start "What the customer wrote." {
+  message: string "The customer's message."
+  Next_Step draft
+}
+
+Task_Agent draft "Write a short, polite reply that answers this customer's message. Message: {message}" {
+  Read message
+  Produce reply: string "The reply to send."
+  Next_Step revise
+}
+
+Loop revise Until check.ok With Probability_Above 0.8, At_Most 3, Else_Exit {
+  Decide judge "Is this reply good enough to send?" {
+    Read message, reply
+    Answer_Questions {
+      ok: true_or_false "Is the reply polite, and does it answer the customer's message?"
+    }
+    Produce check
+    Next_Step fix
+  }
+
+  Task_Agent fix "The reply did not pass its check. Rewrite it so that it is polite and answers the customer's message. Message: {message} Reply: {reply}" {
+    Read message, reply
+    Produce reply: string "The rewritten reply."
+    Continue
+  }
+
+  Next_Step gate
+}
+
+Route gate "Send only a reply that passed." {
+  Read check.ok
+  true  -> send
+  false -> ask_person
+}
+
+Execute send "Send the reply." {
+  Read reply
+  Run_Script scripts/send.py
+  Produce outcome: string
+  Next_Step end
+}
+
+Task_Agent ask_person "No reply passed the check in three tries, and nothing has been sent. Show a person the message and the latest reply, say that the latest reply was never checked, and report what they decided. Message: {message} Latest reply: {reply}" {
+  Read message, reply
+  Produce outcome: string "What the person decided."
+  Next_Step end
+}
+
+End "What happened, and the latest reply." {
+  Read outcome, reply
+}

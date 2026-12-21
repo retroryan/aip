@@ -47,8 +47,10 @@ This proposal follows a method that another project already uses.
 ### See an example
 
 [`examples/formal-verification`](../examples/formal-verification/README.md) is a small procedure that you
-can run today. It compiles with no errors and passes ordinary tests, but it can send a refund that nobody
-checked. The example shows the mistake, how a proof would catch it, and the fix.
+can run today. An agent writes a reply, a decision model checks it, and the agent fixes it until it passes.
+The procedure compiles with no errors, but it can send a reply that nothing checked. The example shows the
+mistake, an obvious fix that is still wrong, the right fix, and what a proof would add. It runs with made-up
+answers, or with TypeSafe's model.
 
 ### What stays the same
 
@@ -63,7 +65,8 @@ checked. The example shows the mistake, how a proof would catch it, and the fix.
 - **Stage:** This is a proposal, written on 2026-12-18 against release 0.9.2. The new commands, folders
   and files it describes do not exist yet. The Lean code shown here is a sketch that Lean has not
   checked.
-- **Bug fix:** The bug in the example below is already fixed, under `[Unreleased]` in the changelog.
+- **Bug fix:** The bug in the example below has a fix, in a separate change. This proposal does not
+  include it.
 - **What is needed:** The AIP team needs to answer the four questions in
   [Decisions needed](#decisions-needed).
 
@@ -477,11 +480,12 @@ it when a check fails.
    engine. 73 runs finished, and all of them kept the promise. The other 371 stopped at the loop limit,
    as designed.
 3. **The gap:** The tests did not include an empty list of policies. With an empty list, the loop has
-   nothing to check, so the procedure returns **unchecked** work. A run on the engine confirmed this.
+   nothing to check, so in release 0.9.2 the procedure returns **unchecked** work. A run on the engine
+   confirmed this. A fix is in the same separate change as the bug above.
 4. **How Lean helps:** A proof must cover every list, including the empty one. The proof would fail and
    point to this case.
-5. **The fix:** The author can add a step that refuses an empty list. The author can also state the
-   assumption "policies is not empty", and the certificate will show it.
+5. **The fix:** The author can send an empty list to a person. The author can also state the assumption
+   "policies is not empty", and the certificate will show it.
 
 In Lean, the promise looks like this.
 
@@ -514,7 +518,8 @@ The Lean library would include common promises. An author picks one and fills in
 ```
 
 A third promise is more difficult. **Last judged** says that the returned value is the last one a named
-check looked at. It needs a hand-written proof at first, so it belongs to level 3.
+check looked at. It needs a hand-written proof at first, so it belongs to level 3. The
+[example](../examples/formal-verification/README.md) breaks this promise in two of its three versions.
 
 ### The certificate
 
@@ -646,7 +651,7 @@ Each slice is useful alone, so the team can stop after any of them.
 | Slice | What is built | Done when |
 |---|---|---|
 | 1. Compiler tests | The rule list for the 44 diagnostic codes, the open-questions list and the compiler cases as JSON. | Every code has a case, pytest runs them all, and the six cases with two diagnostics are settled. |
-| 2. Simple procedures | The Lean graph reader, the rules for every step type without loops, exact decimals, the case format and the adapter. This includes agent tasks that receive a good answer. | The suite passes on the fixed engine. It fails when `complement` in `answers.py` is changed back to `1 - p`. |
+| 2. Simple procedures | The Lean graph reader, the rules for every step type without loops, exact decimals, the case format and the adapter. This includes agent tasks that receive a good answer. | The suite passes on the fixed engine. It fails when the fix for the bug in the example is undone. |
 | 3. Loops | `For`, `Until`, `Times`, fold, loop limits and nested loops, at batch size 1. | Every loop form and every limit in spec 2.6 has a passing case. |
 | 4. Failures and batches | Refused answers, errors, retries and larger batches. | Completed runs give the same result at batch sizes 1, 2 and 10. Failed and paused runs match at each size. |
 | 5. Language proofs | The five theorems and `suite_is_fair`. | Lean accepts each proof with only its three standard axioms. |

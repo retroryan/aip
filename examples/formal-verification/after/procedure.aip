@@ -1,76 +1,72 @@
 # after/procedure.aip
 #
-# The corrected version of ../before/procedure.aip. See ../README.md.
+# The corrected version: passed uses the same bar as the loop. See ../README.md.
 
-Procedure refund_request
-  "Check a refund request against the rules for the product, then send the refund or ask a person."
+Procedure send_reply_after
+  "Draft a reply to a customer, check it, fix it until it passes, then send it."
 
   Use_When
-    "A customer asks for a refund."
+    "A customer has written and needs a reply."
   Requires python 3.10
 
-Start "The customer's message and the product it is about." {
-  request: string "The customer's message."
-  product: string "The product's category, such as laptop."
-  Next_Step find_rules
+Start "What the customer wrote." {
+  message: string "The customer's message."
+  Next_Step draft
 }
 
-Execute find_rules "Look up the refund rules for this product." {
-  Read product
-  Use assets/rules.json
-  Run_Script scripts/find_rules.py
-  Produce rules: list "The rules, one string each."
-  Next_Step each_rule
+Task_Agent draft "Write a short, polite reply that answers this customer's message. Message: {message}" {
+  Read message
+  Produce reply: string "The reply to send."
+  Next_Step revise
 }
 
-For each_rule Over rules As rule, At_Most 10, Collect verdict Into verdicts {
-  Decide check_rule "Does the request meet this one rule?" {
-    Read request
+Loop revise Until check.ok With Probability_Above 0.8, At_Most 3, Else_Exit {
+  Decide judge "Is this reply good enough to send?" {
+    Read message, reply
     Answer_Questions {
-      meets: true_or_false "Does the request meet this rule? {rule}"
+      ok: true_or_false "Is the reply polite, and does it answer the customer's message?"
     }
-    Produce verdict
+    Produce check
+    Next_Step fix
+  }
+
+  Task_Agent fix "The reply did not pass its check. Rewrite it so that it is polite and answers the customer's message. Message: {message} Reply: {reply}" {
+    Read message, reply
+    Produce reply: string "The rewritten reply."
     Continue
   }
 
-  Next_Step summarize
+  Next_Step passed
 }
 
-Aggregate summarize "Every rule is met, and the model was sure of each." {
-  Read verdicts
+Aggregate passed "Did the last check clear the same bar as the loop?" {
+  Read check
   Aggregations {
-    all_met: All verdicts.meets With Probability_Above 0.8
-    any_met: Any verdicts.meets With Probability_Above 0.8
+    ok: All check.ok With Probability_Above 0.8
   }
-  Produce summary
-  Next_Step by_checked
+  Produce last_check
+  Next_Step gate
 }
 
-Route by_checked "With no rules, nothing was checked, so a person decides." {
-  Read summary.any_met
-  true  -> by_rules
+Route gate "Send only a reply that passed." {
+  Read last_check.ok
+  true  -> send
   false -> ask_person
 }
 
-Route by_rules "Send the refund only when every rule is met." {
-  Read summary.all_met
-  true  -> send_refund
-  false -> ask_person
-}
-
-Execute send_refund "Send the refund." {
-  Read request, product
-  Run_Script scripts/send_refund.py
+Execute send "Send the reply." {
+  Read reply
+  Run_Script scripts/send.py
   Produce outcome: string
   Next_Step end
 }
 
-Task_Agent ask_person "Show this refund request to a person and report what they decided: {request}" {
-  Read request
+Task_Agent ask_person "No reply passed the check in three tries, and nothing has been sent. Show a person the message and the latest reply, say that the latest reply was never checked, and report what they decided. Message: {message} Latest reply: {reply}" {
+  Read message, reply
   Produce outcome: string "What the person decided."
   Next_Step end
 }
 
-End "What happened to the request." {
-  Read outcome
+End "What happened, and the latest reply." {
+  Read outcome, reply
 }

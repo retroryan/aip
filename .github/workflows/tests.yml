@@ -48,7 +48,7 @@ jobs:
         # A formatter change that moves the examples fails here, not in a user's CI: formatting a
         # procedure changes its bundle id, since the id hashes the source bytes.
         if: runner.os == 'Linux'
-        run: uv run aip fmt --check examples/language
+        run: uv run aip fmt --check examples/language examples/formal-verification
 
       - name: A fresh install compiles an example and serves the catalog
         # The package installed as a user gets it, not the checkout: L3's proof, and since 0.9.0

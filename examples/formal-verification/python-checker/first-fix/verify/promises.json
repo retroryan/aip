@@ -1,0 +1,7 @@
+{
+  "promises": [
+    {"before": {"first": "judge", "then": "send"}},
+    {"last_judged": {"step": "send", "key": "reply", "judge": "judge"}},
+    {"only_if": {"step": "send", "answer": "check.ok", "is": true, "probability_above": 0.8}}
+  ]
+}

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 590" width="1200" height="590" role="img" aria-labelledby="t d">
-<title id="t">The two tracks of formal verification</title>
-<desc id="d">Language track: the specification is written as Lean semantics, which generates the conformance suite, which checks the implementations. Procedure track: one procedure&#x27;s graph is written as Lean, proved against the same semantics, and recorded in a certificate.</desc>
+<title id="t">The two tracks: check one procedure, and check AIP itself</title>
+<desc id="d">Procedure track: a procedure&#x27;s compiled graph goes to the checker, which tries every kind of run on the real engine and writes a report. A dashed branch leads from the checker to optional Lean proofs, for procedures with too many runs to try. Language track: the specification is written as Lean semantics, which generates the conformance suite, which checks the implementations. Every Lean proof imports the Lean semantics.</desc>
 <style>text{font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif} text.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}</style>
 <defs>
 <marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b8794"/></marker>
@@ -9,56 +9,57 @@
 </defs>
 <rect width="1200" height="590" fill="#0e1318"/>
 <rect x="24" y="20" width="1152" height="250" rx="16" fill="#151b22" stroke="#28313b" stroke-width="1.5"/>
-<text x="48" y="56" font-size="20" fill="#e5e9ee" font-weight="600" text-anchor="start">Language track</text>
-<text x="48" y="80" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">Once per language version, for the people who maintain a runtime</text>
+<text x="48" y="56" font-size="20" fill="#e5e9ee" font-weight="600" text-anchor="start">Procedure track</text>
+<text x="48" y="80" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">Per procedure, for the authors who choose it</text>
 <rect x="48" y="112" width="240" height="110" rx="10" fill="#1d252e" stroke="#3a4450" stroke-width="1.5"/>
-<text x="168.0" y="152.0" font-size="17" fill="#e5e9ee" font-weight="600" text-anchor="middle">Specification</text>
-<text x="168.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">spec.md and runtime.md,</text>
-<text x="168.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">in prose</text>
+<text x="168.0" y="152.0" font-size="17" fill="#e5e9ee" font-weight="600" text-anchor="middle">Compiled graph</text>
+<text x="168.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">what aip compile</text>
+<text x="168.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">already produces</text>
 <rect x="336" y="112" width="240" height="110" rx="10" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
-<text x="456.0" y="152.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Lean semantics</text>
-<text x="456.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">an executable interpreter</text>
-<text x="456.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">and general theorems</text>
-<rect x="624" y="112" width="240" height="110" rx="10" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
-<text x="744.0" y="152.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Conformance suite (TCK)</text>
-<text x="744.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">JSON cases generated</text>
-<text x="744.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">from the interpreter</text>
-<rect x="912" y="112" width="240" height="110" rx="10" fill="#1d252e" stroke="#3a4450" stroke-width="1.5"/>
-<text x="1032.0" y="152.0" font-size="17" fill="#e5e9ee" font-weight="600" text-anchor="middle">Implementations</text>
-<text x="1032.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">the Python engine today,</text>
-<text x="1032.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">any other runtime later</text>
-<path d="M291 167 L333 167" fill="none" stroke="#7b8794" stroke-width="2.2" marker-end="url(#n)"/>
-<path d="M579 167 L621 167" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M867 167 L909 167" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
-<text x="312" y="248" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">rewritten by hand</text>
-<text x="600" y="248" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">generates</text>
-<text x="888" y="248" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">checks</text>
+<text x="456.0" y="152.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Python checker</text>
+<text x="456.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">tries every kind of run</text>
+<text x="456.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">on the real engine</text>
+<rect x="624" y="112" width="240" height="110" rx="10" fill="#12303a" stroke="#8FE3E8" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="744.0" y="152.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Lean proof, optional</text>
+<text x="744.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">when there are too many</text>
+<text x="744.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">runs to try</text>
+<rect x="912" y="112" width="240" height="110" rx="10" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
+<text x="1032.0" y="152.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Result</text>
+<text x="1032.0" y="174.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">the run that breaks a</text>
+<text x="1032.0" y="195.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">promise, or a certificate</text>
+<path d="M291 167 L333 167" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M579 167 L621 167" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<path d="M867 167 L909 167" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<path d="M456 109 L456 96 L1032 96 L1032 109" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="312" y="248" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle" class="mono">aip verify</text>
+<text x="600" y="248" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle" class="mono">aip verify --prove</text>
+<text x="888" y="248" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">records</text>
 <rect x="24" y="320" width="1152" height="250" rx="16" fill="#151b22" stroke="#28313b" stroke-width="1.5"/>
-<text x="48" y="356" font-size="20" fill="#e5e9ee" font-weight="600" text-anchor="start">Procedure track</text>
-<text x="48" y="380" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">Per procedure, for the authors who choose it</text>
+<text x="48" y="356" font-size="20" fill="#e5e9ee" font-weight="600" text-anchor="start">Language track</text>
+<text x="48" y="380" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">Once per language version, for the people who maintain a runtime</text>
 <rect x="48" y="412" width="240" height="110" rx="10" fill="#1d252e" stroke="#3a4450" stroke-width="1.5"/>
-<text x="168.0" y="452.0" font-size="17" fill="#e5e9ee" font-weight="600" text-anchor="middle">Compiled graph</text>
-<text x="168.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">what aip compile</text>
-<text x="168.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">already produces</text>
+<text x="168.0" y="452.0" font-size="17" fill="#e5e9ee" font-weight="600" text-anchor="middle">Specification</text>
+<text x="168.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">spec.md and runtime.md,</text>
+<text x="168.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">in prose</text>
 <rect x="336" y="412" width="240" height="110" rx="10" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
-<text x="456.0" y="452.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Lean theorems</text>
-<text x="456.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">the graph as data, and the</text>
-<text x="456.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">statements to prove</text>
+<text x="456.0" y="452.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Lean semantics</text>
+<text x="456.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">an executable interpreter</text>
+<text x="456.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">and general theorems</text>
 <rect x="624" y="412" width="240" height="110" rx="10" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
-<text x="744.0" y="452.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Proof check</text>
-<text x="744.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">Lean accepts each proof</text>
-<text x="744.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">or names what failed</text>
-<rect x="912" y="412" width="240" height="110" rx="10" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
-<text x="1032.0" y="452.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Certificate</text>
-<text x="1032.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">a separate file, keyed</text>
-<text x="1032.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">by bundle id</text>
-<path d="M291 467 L333 467" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="744.0" y="452.0" font-size="17" fill="#8FE3E8" font-weight="600" text-anchor="middle">Conformance suite (TCK)</text>
+<text x="744.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">JSON cases generated</text>
+<text x="744.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">from the interpreter</text>
+<rect x="912" y="412" width="240" height="110" rx="10" fill="#1d252e" stroke="#3a4450" stroke-width="1.5"/>
+<text x="1032.0" y="452.0" font-size="17" fill="#e5e9ee" font-weight="600" text-anchor="middle">Implementations</text>
+<text x="1032.0" y="474.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">the Python engine today,</text>
+<text x="1032.0" y="495.0" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="middle">any other runtime later</text>
+<path d="M291 467 L333 467" fill="none" stroke="#7b8794" stroke-width="2.2" marker-end="url(#n)"/>
 <path d="M579 467 L621 467" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M867 467 L909 467" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
-<text x="312" y="548" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">emitted by lean.py</text>
-<text x="600" y="548" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">lake build</text>
-<text x="888" y="548" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">records</text>
-<path d="M456 225 L456 409" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
-<rect x="468" y="284" width="188" height="26" rx="6" fill="#151b22" stroke="#28313b" stroke-width="1.5"/>
-<text x="480" y="302" font-size="15" fill="#8FE3E8" font-weight="400" text-anchor="start">imported by every proof</text>
+<text x="312" y="548" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">rewritten by hand</text>
+<text x="600" y="548" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">generates</text>
+<text x="888" y="548" font-size="14" fill="#9aa5b1" font-weight="400" text-anchor="middle">checks</text>
+<path d="M540 409 L540 296 L744 296 L744 225" fill="none" stroke="#8FE3E8" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="551" y="283" width="182" height="26" rx="6" fill="#151b22" stroke="#28313b" stroke-width="1.5"/>
+<text x="642" y="301" font-size="15" fill="#8FE3E8" font-weight="400" text-anchor="middle">imported by every proof</text>
 </svg>

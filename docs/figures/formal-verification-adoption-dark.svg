@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t d">
-<title id="t">Five levels of adoption</title>
-<desc id="d">A staircase from level 0, where nothing changes, through a conformance suite for maintainers, generated checks, author properties, and finally a team policy. Only levels 2 and 3 need Lean on the author&#x27;s machine.</desc>
+<title id="t">Five levels, each one optional</title>
+<desc id="d">A staircase of five levels. 0, nothing: everyone by default. 1, conformance: the project&#x27;s CI. 2, checked promises: aip verify tries every kind of run, with nothing to install. 3, proofs: the same promises proved in Lean for every size. 4, team policy: a server asks for a certificate at publish.</desc>
 <style>text{font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif} text.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}</style>
 <defs>
 <marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b8794"/></marker>
@@ -13,30 +13,32 @@
 <text x="70" y="349" font-size="18" fill="#e5e9ee" font-weight="600" text-anchor="start">Nothing</text>
 <text x="42" y="382" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">No install, no new files,</text>
 <text x="42" y="404" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">no new output.</text>
-<text x="42" y="482" font-size="15" fill="#e5e9ee" font-weight="500" text-anchor="start">Everyone by default</text>
+<text x="42" y="482" font-size="15" fill="#e5e9ee" font-weight="600" text-anchor="start">Everyone by default</text>
 <rect x="258" y="242" width="216" height="258" rx="12" fill="#1d252e" stroke="#3a4450" stroke-width="1.5"/>
 <text x="276" y="280" font-size="26" fill="#9aa5b1" font-weight="600" text-anchor="start">1</text>
 <text x="304" y="279" font-size="18" fill="#e5e9ee" font-weight="600" text-anchor="start">Conformance</text>
 <text x="276" y="312" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">CI replays the committed</text>
 <text x="276" y="334" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">cases against the engine.</text>
-<text x="276" y="482" font-size="15" fill="#e5e9ee" font-weight="500" text-anchor="start">Runtime maintainers</text>
+<text x="276" y="482" font-size="15" fill="#e5e9ee" font-weight="600" text-anchor="start">Runtime maintainers</text>
 <rect x="492" y="172" width="216" height="328" rx="12" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
 <text x="510" y="210" font-size="26" fill="#8FE3E8" font-weight="600" text-anchor="start">2</text>
-<text x="538" y="209" font-size="18" fill="#e5e9ee" font-weight="600" text-anchor="start">Generated checks</text>
-<text x="510" y="242" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">aip verify checks the graph</text>
-<text x="510" y="264" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">and ready-made promises.</text>
-<text x="510" y="482" font-size="15" fill="#e5e9ee" font-weight="500" text-anchor="start">Authors, no Lean written</text>
+<text x="538" y="209" font-size="18" fill="#e5e9ee" font-weight="600" text-anchor="start">Checked promises</text>
+<text x="510" y="242" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">aip verify tries every</text>
+<text x="510" y="264" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">kind of run and prints</text>
+<text x="510" y="286" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">the one that goes wrong.</text>
+<text x="510" y="482" font-size="15" fill="#e5e9ee" font-weight="600" text-anchor="start">Authors, nothing to install</text>
 <rect x="726" y="102" width="216" height="398" rx="12" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
 <text x="744" y="140" font-size="26" fill="#8FE3E8" font-weight="600" text-anchor="start">3</text>
-<text x="772" y="139" font-size="18" fill="#e5e9ee" font-weight="600" text-anchor="start">Own properties</text>
-<text x="744" y="172" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">verify/ states what this</text>
-<text x="744" y="194" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">procedure must guarantee.</text>
-<text x="744" y="482" font-size="15" fill="#e5e9ee" font-weight="500" text-anchor="start">Authors who write Lean</text>
+<text x="772" y="139" font-size="18" fill="#e5e9ee" font-weight="600" text-anchor="start">Proofs</text>
+<text x="744" y="172" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">Lean proves a promise for</text>
+<text x="744" y="194" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">every size, when there are</text>
+<text x="744" y="216" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">too many runs to try.</text>
+<text x="744" y="482" font-size="15" fill="#e5e9ee" font-weight="600" text-anchor="start">Authors who install Lean</text>
 <rect x="960" y="32" width="216" height="468" rx="12" fill="#12303a" stroke="#8FE3E8" stroke-width="2"/>
 <text x="978" y="70" font-size="26" fill="#8FE3E8" font-weight="600" text-anchor="start">4</text>
 <text x="1006" y="69" font-size="18" fill="#e5e9ee" font-weight="600" text-anchor="start">Team policy</text>
 <text x="978" y="102" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">A server asks for a</text>
 <text x="978" y="124" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">certificate at publish.</text>
-<text x="978" y="482" font-size="15" fill="#e5e9ee" font-weight="500" text-anchor="start">Server operators</text>
+<text x="978" y="482" font-size="15" fill="#e5e9ee" font-weight="600" text-anchor="start">Server operators</text>
 <text x="24" y="536" font-size="15" fill="#9aa5b1" font-weight="400" text-anchor="start">Each level works without the ones above it. A team can stop at any step, and can step back down by deleting files.</text>
 </svg>

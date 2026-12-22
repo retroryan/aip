@@ -1,117 +1,38 @@
-# Example: a check-and-fix loop that sends an unchecked reply
+# Two ways to check a promise
 
-This example is a small AIP procedure with a mistake in it. The procedure compiles with no errors, and the
-first tests anyone would write pass. It can still send a customer a reply that nothing checked. The obvious
-fix is wrong too.
+An AIP procedure can compile, pass its tests and still do something its author never wanted. These two
+examples show two ways to find that out before it runs for real. They go with the proposal in
+[`docs/formal-verification.md`](../../docs/formal-verification.md).
 
-It goes with the proposal in [`docs/formal-verification.md`](../../docs/formal-verification.md).
+Both use the same small procedure. An agent drafts a reply to a customer, a decision model judges it, and the
+agent fixes it until the model is sure enough. The author's promise is: **a reply is sent only if the model
+judged that exact reply, and was more than 80% sure that it is good.**
 
-- **What works today:** All three versions and `run.py` run on the current AIP engine.
-- **What is proposed:** `aip verify` does not exist yet. This page says what it would do.
+| Example | What it shows | What it needs |
+|---|---|---|
+| [`python-checker/`](python-checker/README.md) | **The value of a checker.** It tries every kind of run, finds the mistake in two versions, prints the exact run that goes wrong, and passes the third. | This repository. It takes less than a second. |
+| [`lean/`](lean/README.md) | **The value of Lean.** Change one number in the third version and the checker can no longer finish. A Lean proof covers that number and every other one. | This repository, and [Lean](https://lean-lang.org/) to check the proof yourself. |
 
-## The procedure
+**Start with the checker.** It finds mistakes and shows them to you. Lean is for the step after that: being
+sure there are none left when there are too many runs to try.
 
-An agent writes a reply to a customer. A decision model judges it. If the reply is not good enough, the
-agent rewrites it and the model judges again, up to three times.
+| | Python checker | Lean |
+|---|---|---|
+| When the promise is broken | Prints the run that breaks it | Says the proof failed, which is not the same thing |
+| When the promise holds | Certain, if every run was tried | Certain, for every size at once |
+| When there are too many runs | Says that it did not finish | Still works |
+| Who writes what | The promise, as three lines of JSON | The promise and its proof, in Lean |
+| What it runs on | The real AIP engine | A copy of the procedure's rules, written in Lean |
 
-```text
-draft -> judge -> good enough? -> send
-           ^           | no
-           +--- fix <--+
-```
+Neither one can say whether the model judged a reply correctly.
 
-This is the loop, from `before/procedure.aip`:
+`aip verify` does not exist yet. `python-checker/check.py` is a small prototype of it, and the Lean files were
+written by hand.
 
-```aip
-Loop revise Until check.ok With Probability_Above 0.8, At_Most 3, Else_Exit {
-```
+## Run the procedure with a real decision model
 
-- **`Until check.ok With Probability_Above 0.8`:** Stop when the model is more than 80% sure that the reply
-  is good.
-- **`At_Most 3`:** Try three times at most.
-- **`Else_Exit`:** After the third try, leave the loop and carry on.
-
-The author wants to promise this: **a reply is sent only if the model judged that exact reply, and was more
-than 80% sure that it is good.**
-
-## Run it without a key
-
-```bash
-uv run python examples/formal-verification/run.py
-```
-
-The script makes up the model's answers and the agent's replies, so it needs no model or API key. The send
-step is a stand-in and sends nothing.
-
-```text
-before: compiles with no errors
-  the first reply is good          sent reply 1     ok
-  the second reply is good         sent reply 2     ok
-  no reply is good                 sent reply 4     PROMISE BROKEN
-  the model is never sure enough   sent reply 4     PROMISE BROKEN
-
-first-fix: compiles with no errors
-  the first reply is good          sent reply 1     ok
-  the second reply is good         sent reply 2     ok
-  no reply is good                 asked a person   ok
-  the model is never sure enough   sent reply 4     PROMISE BROKEN
-
-after: compiles with no errors
-  the first reply is good          sent reply 1     ok
-  the second reply is good         sent reply 2     ok
-  no reply is good                 asked a person   ok
-  the model is never sure enough   asked a person   ok
-
-Every order of the answers 0.95, 0.80, 0.70 and 0.10, 40 situations:
-  before     promise broken in 27
-  first-fix  promise broken in 18
-  after      promise broken in 0
-```
-
-## What went wrong
-
-Follow "no reply is good" in `before`.
-
-1. The model judges replies 1, 2 and 3, and none is good enough.
-2. After each one, `fix` writes a new reply. The last one is reply 4.
-3. That was the third try, so the loop ends. Nothing judges reply 4.
-4. The next step is `send`, so reply 4 goes to the customer.
-
-Each step works as designed. The mistake is in how they fit together, so the compiler has nothing to report.
-
-## The obvious fix is wrong too
-
-`first-fix` adds a route after the loop: send if `check.ok` is true, and ask a person if it is false.
-
-This stops the run where no reply is good. It does not stop the run where the model is 70% sure each time:
-
-- **For the loop, 70% is a fail.** The loop needs more than 80%, so `fix` writes another reply.
-- **For the route, 70% is a pass.** A route reads only true or false, and at 70% the answer is true.
-
-So the loop rejects reply 3, `fix` writes reply 4, and the route sends reply 4 unjudged.
-
-## The fix
-
-`after` tests the last answer against the same bar as the loop, and the route reads that result.
-
-```aip
-Aggregate passed "Did the last check clear the same bar as the loop?" {
-  Read check
-  Aggregations {
-    ok: All check.ok With Probability_Above 0.8
-  }
-  Produce last_check
-  Next_Step gate
-}
-```
-
-If the last answer clears the bar, the loop stopped before `fix` could change the reply. The reply that is
-sent is the reply that was judged. If not, the run goes to a person and nothing is sent.
-
-## Run it with a real decision model
-
-`judge` is a `Decide` step, so a decision model must answer it. AIP uses TypeSafe's model, Jev, unless you
-name another endpoint.
+Neither example needs a model or a key. To run the procedure itself, `judge` needs a decision model. AIP uses
+TypeSafe's model, Jev, unless you name another endpoint.
 
 ### Set up TypeSafe
 
@@ -138,7 +59,7 @@ With a key set, `judge` sends the customer's message and the reply to TypeSafe. 
 Run these from the top of the repository. If `aip` is not installed, write `uv run aip` instead.
 
 ```bash
-aip run ./examples/formal-verification/after --inputs '{"message": "Where is my order?"}'
+aip run ./examples/formal-verification/python-checker/after --inputs '{"message": "Where is my order?"}'
 ```
 
 The run pauses at `draft` and prints a `run_id`. You play the agent and write the reply:
@@ -151,31 +72,8 @@ Jev judges the reply. The run then finishes, or it pauses at `fix` for a better 
 shows each step and how sure the model was.
 
 An agent with the `aip` skill can do the writing instead. Ask it: "Use the aip skill to run
-./examples/formal-verification/after for the message 'Where is my order?'"
+./examples/formal-verification/python-checker/after for the message 'Where is my order?'"
 
 **To see the mistake for yourself,** run `before` and answer every pause with a rude reply, such as
 `{"reply": "No."}`. If Jev rejects the first three, the fourth is sent and nothing has judged it. Do the same
 with `after`, and the run stops at `ask_person`.
-
-## How verification would catch it
-
-The proposal has two kinds of promise that matter here.
-
-- **Only if** is ready-made and needs no Lean code: "`send` runs only if `check.ok` was true". It catches
-  `before`. It does **not** catch `first-fix`, where `check.ok` is true at 70%.
-- **Last judged** says that the reply sent is the last one `judge` saw. It catches both. At first it needs a
-  proof written by hand, which is level 3 of the proposal.
-
-For `after`, Lean would accept a proof that covers every probability the model can give.
-
-## What this shows
-
-- **Tests check the cases someone thought of.** "The first reply is good" and "the second reply is good"
-  pass in all three versions.
-- **A better model does not help.** The model is never asked about the last reply.
-- **A sweep in Python goes a long way here.** The loop has three tries, so `run.py` can try every order of
-  four answers. Someone still had to choose those four numbers. Without 0.80 and 0.70, `first-fix` would
-  look correct.
-- **A proof does not depend on that choice.** It also covers procedures that are too large to sweep, such as
-  one with a long list of items.
-- **A proof has limits.** It cannot show that the model judged a reply correctly.

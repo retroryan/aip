@@ -1,0 +1,5 @@
+name = "send-reply"
+defaultTargets = ["SendReply"]
+
+[[lean_lib]]
+name = "SendReply"
